@@ -23,7 +23,8 @@
       "Bash(python3 *)",
       "Bash(node *)",
       "Bash(sqlite3 *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git commit *)"
     ]
   },
   "$version": 3

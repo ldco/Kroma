@@ -235,6 +235,85 @@ export const auditLogs = sqliteTable(
 )
 
 // ═══════════════════════════════════════════════════════════════════════════
+// PORTFOLIOS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Portfolio types:
+ * - gallery: Collection of images, videos, and external links
+ * - case_study: Collection of detailed project case studies
+ */
+export const PORTFOLIO_TYPES = ['gallery', 'case_study'] as const
+export type PortfolioType = (typeof PORTFOLIO_TYPES)[number]
+
+/**
+ * Portfolio item types:
+ * - image: Uploaded image file
+ * - video: Uploaded video file
+ * - link: External URL (e.g., Behance, Dribbble)
+ * - case_study: Rich content project with full details
+ */
+export const PORTFOLIO_ITEM_TYPES = ['image', 'video', 'link', 'case_study'] as const
+export type PortfolioItemType = (typeof PORTFOLIO_ITEM_TYPES)[number]
+
+/**
+ * Portfolios - Collections of portfolio items
+ */
+export const portfolios = sqliteTable(
+  'portfolios',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    description: text('description'),
+    type: text('type', { enum: ['gallery', 'case_study'] }).notNull(),
+    coverImageUrl: text('cover_image_url'),
+    coverThumbnailUrl: text('cover_thumbnail_url'),
+    order: integer('order').default(0),
+    published: integer('published', { mode: 'boolean' }).default(false),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date())
+  },
+  table => [index('portfolios_published_idx').on(table.published)]
+)
+
+/**
+ * Portfolio items - Individual items within a portfolio
+ * Uses discriminated union pattern: itemType determines which fields are used
+ */
+export const portfolioItems = sqliteTable(
+  'portfolio_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    portfolioId: integer('portfolio_id')
+      .notNull()
+      .references(() => portfolios.id, { onDelete: 'cascade' }),
+    itemType: text('item_type', { enum: ['image', 'video', 'link', 'case_study'] }).notNull(),
+
+    // Common fields
+    order: integer('order').default(0),
+    published: integer('published', { mode: 'boolean' }).default(true),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+
+    // Media fields (for gallery items: image, video, link)
+    mediaUrl: text('media_url'), // Image/video URL or external link
+    thumbnailUrl: text('thumbnail_url'), // Thumbnail for image/video
+    caption: text('caption'), // Brief caption for gallery items
+
+    // Case study fields (for case_study items)
+    slug: text('slug'), // Unique within portfolio
+    title: text('title'), // Case study title
+    description: text('description'), // Short description
+    content: text('content'), // Rich text / markdown
+    tags: text('tags'), // JSON array stored as text
+    category: text('category'), // Category label
+    publishedAt: integer('published_at', { mode: 'timestamp' })
+  },
+  table => [index('portfolio_items_portfolio_idx').on(table.portfolioId)]
+)
+
+// ═══════════════════════════════════════════════════════════════════════════
 // TYPE EXPORTS
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -250,6 +329,10 @@ export type User2fa = typeof user2fa.$inferSelect
 export type NewUser2fa = typeof user2fa.$inferInsert
 export type Setting = typeof settings.$inferSelect
 export type NewSetting = typeof settings.$inferInsert
+export type Portfolio = typeof portfolios.$inferSelect
+export type NewPortfolio = typeof portfolios.$inferInsert
+export type PortfolioItem = typeof portfolioItems.$inferSelect
+export type NewPortfolioItem = typeof portfolioItems.$inferInsert
 export type ContactSubmission = typeof contactSubmissions.$inferSelect
 export type NewContactSubmission = typeof contactSubmissions.$inferInsert
 export type Translation = typeof translations.$inferSelect
